@@ -1,46 +1,37 @@
+# BBC tech search engine: Boolean retrieval and BM25
 
-# BBC Tech IR (Boolean & BM25) — Streamlit
+A small search engine over 40 BBC technology news articles, built for an Information Retrieval course. The indexing, Boolean query parser and BM25 ranking are implemented from scratch in Python; Streamlit is used only for the interface.
 
-This is a small Information Retrieval demo app for the BBC tech dataset (40 `.txt` files). It implements:
+## What is implemented
 
-- **Boolean retrieval** with `AND`, `OR`, `NOT`, and parentheses.
-- **BM25 ranking** (Okapi) implemented from scratch.
-- A **Streamlit** UI that shows the **top-K** results from both models and gives **links** to open each document inside the app.
+| File | Contents |
+|---|---|
+| `dataprocessing.py` | Tokeniser (lower-casing, alphanumeric tokens, stop-word removal), dataset loader and an inverted index with document frequencies and document lengths |
+| `languagemodel.py` | Boolean retrieval with `AND`, `OR`, `NOT` and parentheses, parsed with the shunting-yard algorithm into reverse Polish notation |
+| `bm25.py` | Okapi BM25 ranking with adjustable `k1` and `b` |
+| `evaluation.py` | Precision@k, recall@k and F1@k for judging result lists against relevance labels |
+| `main.py` | Streamlit app showing the top-k results of both models side by side, with links to open each article |
 
-## Project layout
+### BM25 scoring
 
-```
-.
-├─ bm25.py
-├─ dataprocessing.py
-├─ evaluation.py
-├─ languagemodel.py
-├─ main.py
-└─ requirements.txt
-```
+For a query with terms *q* and a document *d*:
 
-## How to run
+score(d, q) = Σ IDF(t) · tf(t, d) · (k1 + 1) / (tf(t, d) + k1 · (1 − b + b · |d| / avgdl))
 
-1. Put your dataset files in a folder, e.g. `bbc_tech/`, alongside `main.py`. For example:
+with IDF(t) = log((N − df(t) + 0.5) / (df(t) + 0.5)), where *N* is the number of documents, *|d|* the document length and *avgdl* the average length. The defaults are k1 = 1.5 and b = 0.75.
 
-```
-bbc_tech/
-├─ Saving Apple Mac Creator Dies.txt
-├─ argonaut_games_revival.txt
-├─ ...
-└─ Xbox 2 Unveiling.txt
-```
+Boolean results are unranked by nature, so the app orders them by coordination level (the number of query terms a document contains) to make them comparable with BM25.
 
-2. Create a virtual environment (recommended), install dependencies, and run the app:
+## Run
 
 ```bash
 pip install -r requirements.txt
 streamlit run main.py
 ```
 
-3. In the sidebar, set the dataset folder path if different from `bbc_tech`. Enter a query and hit **Search**.
+The articles are in `bbc_tech/`. Enter a query in the app and press **Search**.
 
-### Boolean query examples
+### Example queries
 
 - `microsoft AND search`
 - `microsoft AND (search OR engine)`
@@ -48,8 +39,8 @@ streamlit run main.py
 - `NOT piracy`
 - `(mobile OR phone) AND chip`
 
-### Notes
+## Possible extensions
 
-- Boolean results are **ranked by coordination level** (number of matched query terms) to make them comparable to BM25.
-- BM25 parameters (`k1`, `b`) are adjustable in the sidebar.
-- Document links are relative (`?doc=...`) and will open the selected file inside the same app session.
+- Build a small set of relevance judgements for a few queries and report precision@5 for both models with `evaluation.py`.
+- Add stemming and phrase queries.
+- Compare BM25 with a query-likelihood language model with Dirichlet smoothing.
